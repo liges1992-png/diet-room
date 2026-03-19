@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="다이어트방">
+<meta name="theme-color" content="#0a0a0a">
+<title>다이어트 인증방</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Space+Mono:wght@400;700&display=swap');
+:root {
+  --bg:#0a0a0a; --surface:#141414; --surface2:#1e1e1e; --border:#2a2a2a;
+  --accent:#e8ff47; --danger:#ff3b3b; --success:#39d98a; --warn:#ffb830;
+  --text:#f0f0f0; --muted:#666; --radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans KR',sans-serif;min-height:100dvh;overflow-x:hidden}
+
+/* SPLASH */
+#splash{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:16px;transition:opacity .4s}
+#splash .logo{font-size:56px}
+#splash h1{font-size:22px;font-weight:900;letter-spacing:-.5px}
+#splash p{font-size:13px;color:var(--muted)}
+#splash .conn-status{font-size:12px;color:var(--accent);margin-top:4px}
+
+/* APP */
+#app{display:none;flex-direction:column;min-height:100dvh}
+.tab-bar{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);display:flex;padding-bottom:env(safe-area-inset-bottom,8px);z-index:100}
+.tab-btn{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 4px 6px;gap:4px;background:none;border:none;cursor:pointer;color:var(--muted);font-size:10px;font-family:'Noto Sans KR',sans-serif;transition:color .2s}
+.tab-btn.active{color:var(--accent)}
+.tab-btn svg{width:22px;height:22px;stroke-width:2;fill:none;stroke:currentColor}
+.screen{display:none;flex:1;padding:0 0 80px;overflow-y:auto}
+.screen.active{display:block}
+
+/* HEADER */
+.page-header{padding:20px 20px 12px;position:sticky;top:0;background:var(--bg);z-index:10;border-bottom:1px solid var(--border)}
+.page-header h2{font-size:20px;font-weight:900}
+.page-header p{font-size:12px;color:var(--muted);margin-top:2px}
+.online-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--success);margin-right:5px;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* SETUP */
+#setup-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100dvh;padding:32px 24px;gap:20px}
+#setup-screen .logo{font-size:48px}
+#setup-screen h1{font-size:24px;font-weight:900;text-align:center}
+#setup-screen p.sub{font-size:13px;color:var(--muted);text-align:center;line-height:1.6}
+.room-code-display{width:100%;padding:16px;background:var(--surface);border:1px solid var(--accent);border-radius:var(--radius);text-align:center}
+.room-code-display .code{font-family:'Space Mono',monospace;font-size:28px;font-weight:700;color:var(--accent);letter-spacing:.15em}
+.room-code-display .hint{font-size:11px;color:var(--muted);margin-top:6px}
+
+.input-group{width:100%;display:flex;flex-direction:column;gap:8px}
+.input-group label{font-size:12px;color:var(--muted);font-weight:500}
+.input-group input{width:100%;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:16px;font-family:'Noto Sans KR',sans-serif;outline:none;transition:border-color .2s}
+.input-group input:focus{border-color:var(--accent)}
+.btn-primary{width:100%;padding:16px;background:var(--accent);color:#0a0a0a;border:none;border-radius:var(--radius);font-size:16px;font-weight:700;font-family:'Noto Sans KR',sans-serif;cursor:pointer;transition:transform .1s,opacity .2s}
+.btn-primary:active{transform:scale(.98);opacity:.9}
+.btn-secondary-full{width:100%;padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:15px;font-weight:700;font-family:'Noto Sans KR',sans-serif;cursor:pointer}
+.divider{width:100%;display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12px}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* TODAY */
+.today-hero{margin:16px;padding:20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);display:flex;gap:16px;align-items:flex-start}
+.hero-avatar{width:56px;height:56px;border-radius:50%;background:var(--surface2);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.hero-body{flex:1;min-width:0}
+.hero-name{font-size:13px;color:var(--muted)}
+.hero-weight{font-family:'Space Mono',monospace;font-size:42px;font-weight:700;color:var(--accent);line-height:1;margin:2px 0}
+.hero-weight span{font-size:18px;color:var(--muted)}
+.hero-diff{font-size:13px;margin-top:2px}
+.weight-input-row{display:flex;gap:8px;margin-top:12px}
+.weight-input-row input{flex:1;padding:11px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:16px;font-family:'Space Mono',monospace;outline:none}
+.weight-input-row button{padding:11px 18px;background:var(--accent);color:#0a0a0a;border:none;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer}
+
+/* CERT */
+.cert-section{margin:0 16px 12px}
+.cert-section h3{font-size:12px;color:var(--muted);font-weight:500;margin-bottom:10px;text-transform:uppercase;letter-spacing:.05em}
+.cert-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cert-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:6px;cursor:pointer;transition:border-color .2s,background .2s;position:relative;overflow:hidden}
+.cert-card.done{border-color:var(--success);background:#0d2e1e}
+.cert-card .cert-icon{font-size:28px}
+.cert-card .cert-label{font-size:13px;font-weight:700}
+.cert-card .cert-status{font-size:11px;color:var(--muted)}
+.cert-card.done .cert-status{color:var(--success)}
+.cert-card .check-badge{position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:50%;background:var(--success);display:none;align-items:center;justify-content:center;font-size:11px}
+.cert-card.done .check-badge{display:flex}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 16px 16px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 12px;text-align:center}
+.stat-card .stat-val{font-family:'Space Mono',monospace;font-size:24px;font-weight:700;color:var(--accent)}
+.stat-card .stat-label{font-size:10px;color:var(--muted);margin-top:4px}
+.warn-banner{margin:0 16px 12px;padding:12px 16px;background:#2a1500;border:1px solid var(--warn);border-radius:var(--radius);font-size:13px;color:var(--warn);display:none}
+.warn-banner.show{display:block}
+.danger-banner{margin:0 16px 12px;padding:12px 16px;background:#2a0000;border:1px solid var(--danger);border-radius:var(--radius);font-size:13px;color:var(--danger);display:none}
+.danger-banner.show{display:block}
+
+/* CHART */
+.chart-section{margin:0 16px 16px}
+.chart-section h3{font-size:12px;color:var(--muted);font-weight:500;margin-bottom:10px;text-transform:uppercase;letter-spacing:.05em}
+.chart-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+
+/* RANKING */
+.rank-list{padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+.rank-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;display:flex;align-items:center;gap:14px}
+.rank-num{font-family:'Space Mono',monospace;font-size:20px;font-weight:700;width:28px;text-align:center;flex-shrink:0}
+.rank-num.gold{color:#ffd700}.rank-num.silver{color:#c0c0c0}.rank-num.bronze{color:#cd7f32}
+.rank-avatar{width:42px;height:42px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;border:2px solid var(--border)}
+.rank-info{flex:1}
+.rank-name{font-size:15px;font-weight:700}
+.rank-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.rank-right{text-align:right;flex-shrink:0}
+.rank-kg{font-family:'Space Mono',monospace;font-size:18px;font-weight:700;color:var(--success)}
+.rank-streak{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* FEED */
+.feed-list{padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+.feed-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
+.feed-avatar{width:38px;height:38px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.feed-body{flex:1}
+.feed-name{font-size:13px;font-weight:700}
+.feed-text{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.5}
+.feed-time{font-size:11px;color:var(--muted);margin-top:4px}
+.feed-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.feed-badge{padding:3px 8px;border-radius:99px;font-size:11px;font-weight:700}
+.fb-exercise{background:#0d1f2e;color:#5bb8ff}
+.fb-diet{background:#0d2e1e;color:var(--success)}
+.fb-calorie{background:#2a1500;color:var(--warn)}
+.fb-water{background:#0d1a2e;color:#7ec8f5}
+.fb-weight{background:#1e1a00;color:var(--accent)}
+
+/* PROFILE */
+.profile-hero{margin:16px;padding:24px 20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);display:flex;flex-direction:column;align-items:center;gap:14px}
+.profile-avatar-big{width:80px;height:80px;border-radius:50%;background:var(--surface2);border:3px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:32px}
+.profile-name-big{font-size:22px;font-weight:900}
+.room-info-card{margin:0 16px 10px;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
+.room-info-card .ri-label{font-size:11px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em}
+.room-code-big{font-family:'Space Mono',monospace;font-size:22px;font-weight:700;color:var(--accent);letter-spacing:.1em}
+.copy-btn{margin-top:8px;padding:8px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:12px;font-family:'Noto Sans KR',sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+
+/* PILL */
+.pill{display:inline-block;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:700}
+.pill-green{background:#0d2e1e;color:var(--success)}
+.pill-warn{background:#2a1500;color:var(--warn)}
+.pill-danger{background:#2a0000;color:var(--danger)}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:200;display:none;align-items:flex-end}
+.modal-overlay.show{display:flex}
+.modal-sheet{width:100%;background:var(--surface);border-radius:24px 24px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));animation:slideUp .25s ease}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 20px}
+.modal-title{font-size:18px;font-weight:900;margin-bottom:4px}
+.modal-sub{font-size:13px;color:var(--muted);margin-bottom:20px}
+.modal-actions{display:flex;gap:10px;margin-top:16px}
+.btn-sec{flex:1;padding:14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:15px;font-weight:700;font-family:'Noto Sans KR',sans-serif;cursor:pointer}
+
+/* LOADING SPINNER */
+.spinner{width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+::-webkit-scrollbar{width:0}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="logo">🔥</div>
+  <h1>다이어트 인증방</h1>
+  <p id="splash-msg">Firebase 연결 중...</p>
+  <div class="conn-status" id="conn-status"></div>
+</div>
+
+<!-- SETUP -->
+<div id="setup-screen" style="display:none">
+  <div class="logo">🔥</div>
+  <h1>다이어트 인증방</h1>
+  <p class="sub">방을 새로 만들거나<br>초대코드로 참여하세요</p>
+
+  <div class="input-group">
+    <label>닉네임</label>
+    <input type="text" id="setup-name" placeholder="예: 김철수" maxlength="10">
+  </div>
+  <div class="input-group">
+    <label>현재 체중 (kg)</label>
+    <input type="number" id="setup-start" placeholder="예: 82.5" step="0.1" inputmode="decimal">
+  </div>
+  <div class="input-group">
+    <label>목표 체중 (kg)</label>
+    <input type="number" id="setup-target" placeholder="예: 75.0" step="0.1" inputmode="decimal">
+  </div>
+
+  <button class="btn-primary" onclick="createRoom()">🏠 방 만들기</button>
+  <div class="divider">또는</div>
+  <button class="btn-secondary-full" onclick="showJoinModal()">🔑 초대코드로 참여</button>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+
+  <!-- TODAY -->
+  <div id="today-screen" class="screen active">
+    <div class="page-header">
+      <h2 id="today-greeting">오늘의 현황</h2>
+      <p><span class="online-dot"></span><span id="today-date"></span></p>
+    </div>
+    <div id="warn-banner" class="warn-banner">⚠️ 연속 미인증 경고 — 지금 바로 인증하세요!</div>
+    <div id="danger-banner" class="danger-banner">🚨 탈주자 위기 — 방장 소환 대기 중</div>
+
+    <div class="today-hero">
+      <div class="hero-avatar" id="hero-avatar">🔥</div>
+      <div class="hero-body">
+        <div class="hero-name" id="hero-name">-</div>
+        <div class="hero-weight" id="hero-weight">--.-- <span>kg</span></div>
+        <div class="hero-diff" id="hero-diff"></div>
+        <div class="weight-input-row">
+          <input type="number" id="weight-input" placeholder="오늘 체중" step="0.1" inputmode="decimal">
+          <button onclick="logWeight()">기록</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-val" id="stat-streak">0</div><div class="stat-label">🔥 스트릭</div></div>
+      <div class="stat-card"><div class="stat-val" id="stat-lost">0</div><div class="stat-label">감량 kg</div></div>
+      <div class="stat-card"><div class="stat-val" id="stat-warn">0</div><div class="stat-label">⚠ 경고</div></div>
+    </div>
+
+    <div class="cert-section">
+      <h3>오늘 인증</h3>
+      <div class="cert-grid">
+        <div class="cert-card" id="cert-exercise" onclick="toggleCert('exercise')">
+          <div class="cert-icon">🏋️</div><div class="cert-label">운동 인증</div>
+          <div class="cert-status" id="cs-exercise">미완료</div><div class="check-badge">✓</div>
+        </div>
+        <div class="cert-card" id="cert-diet" onclick="toggleCert('diet')">
+          <div class="cert-icon">🥗</div><div class="cert-label">식단 인증</div>
+          <div class="cert-status" id="cs-diet">미완료</div><div class="check-badge">✓</div>
+        </div>
+        <div class="cert-card" id="cert-calorie" onclick="toggleCert('calorie')">
+          <div class="cert-icon">🍕</div><div class="cert-label">고열량 자진신고</div>
+          <div class="cert-status" id="cs-calorie">해당없음</div><div class="check-badge">✓</div>
+        </div>
+        <div class="cert-card" id="cert-water" onclick="toggleCert('water')">
+          <div class="cert-icon">💧</div><div class="cert-label">물 2L 인증</div>
+          <div class="cert-status" id="cs-water">미완료</div><div class="check-badge">✓</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-section">
+      <h3>체중 기록 추이</h3>
+      <div class="chart-wrap"><canvas id="weightChart" height="160"></canvas></div>
+    </div>
+  </div>
+
+  <!-- FEED -->
+  <div id="feed-screen" class="screen">
+    <div class="page-header">
+      <h2>실시간 피드</h2>
+      <p><span class="online-dot"></span>방 전체 활동</p>
+    </div>
+    <div class="feed-list" id="feed-list">
+      <div style="text-align:center;padding:40px 0;color:var(--muted);font-size:13px">로딩 중...</div>
+    </div>
+  </div>
+
+  <!-- RANKING -->
+  <div id="rank-screen" class="screen">
+    <div class="page-header">
+      <h2>랭킹</h2>
+      <p>멤버별 감량 성과</p>
+    </div>
+    <div class="rank-list" id="rank-list">
+      <div style="text-align:center;padding:40px 0;color:var(--muted);font-size:13px">로딩 중...</div>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div id="profile-screen" class="screen">
+    <div class="page-header"><h2>내 정보</h2><p>설정 및 방 관리</p></div>
+
+    <div class="profile-hero">
+      <div class="profile-avatar-big" id="profile-avatar">🔥</div>
+      <div class="profile-name-big" id="profile-name-big">-</div>
+      <div style="font-size:13px;color:var(--muted)" id="profile-sub-big">-</div>
+    </div>
+
+    <div class="room-info-card">
+      <div class="ri-label">초대코드 — 이걸 친구들한테 공유하세요</div>
+      <div class="room-code-big" id="profile-room-code">------</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px">이 코드를 입력하면 같은 방에 참여해요</div>
+      <button class="copy-btn" onclick="copyInviteCode()">📋 코드 복사</button>
+    </div>
+
+    <div style="padding:0 16px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:4px">시작 체중</div>
+          <div style="font-family:'Space Mono',monospace;font-size:22px;font-weight:700;color:var(--accent)" id="profile-start">--</div>
+          <div style="font-size:11px;color:var(--muted)">kg</div>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:4px">목표 체중</div>
+          <div style="font-family:'Space Mono',monospace;font-size:22px;font-weight:700;color:var(--success)" id="profile-target">--</div>
+          <div style="font-size:11px;color:var(--muted)">kg</div>
+        </div>
+      </div>
+
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:12px">목표까지 진행률</div>
+        <div style="background:var(--surface2);border-radius:99px;height:8px;overflow:hidden">
+          <div id="profile-progress" style="height:100%;background:var(--accent);border-radius:99px;transition:width .5s"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px">
+          <span style="font-size:12px;color:var(--muted)" id="profile-progress-text">-</span>
+          <span style="font-size:12px;color:var(--accent);font-weight:700" id="profile-pct">0%</span>
+        </div>
+      </div>
+
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:10px">목표 체중 수정</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <input type="number" id="edit-target" placeholder="새 목표 체중 (kg)" step="0.1" inputmode="decimal"
+            style="padding:12px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:16px;font-family:'Noto Sans KR',sans-serif;outline:none">
+          <button class="btn-primary" onclick="updateTarget()" style="padding:12px">목표 업데이트</button>
+        </div>
+      </div>
+
+      <button onclick="leaveRoom()"
+        style="padding:14px;background:none;border:1px solid var(--danger);border-radius:var(--radius);color:var(--danger);font-size:14px;font-family:'Noto Sans KR',sans-serif;cursor:pointer;font-weight:700;margin-bottom:8px">
+        ⚠️ 방 나가기 / 데이터 초기화
+      </button>
+    </div>
+  </div>
+
+  <!-- TAB BAR -->
+  <nav class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('today',this)">
+      <svg viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>오늘
+    </button>
+    <button class="tab-btn" onclick="switchTab('feed',this)">
+      <svg viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>피드
+    </button>
+    <button class="tab-btn" onclick="switchTab('rank',this)">
+      <svg viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>랭킹
+    </button>
+    <button class="tab-btn" onclick="switchTab('profile',this)">
+      <svg viewBox="0 0 24 24"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>내 정보
+    </button>
+  </nav>
+</div>
+
+<!-- MODAL: JOIN -->
+<div class="modal-overlay" id="join-modal" onclick="closeModal('join-modal')">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-title">초대코드로 참여</div>
+    <div class="modal-sub">방장에게 받은 6자리 코드를 입력하세요</div>
+    <div class="input-group">
+      <label>초대코드</label>
+      <input type="text" id="join-code" placeholder="예: AB12CD" maxlength="6" style="text-transform:uppercase;letter-spacing:.15em;font-family:'Space Mono',monospace;font-size:20px;text-align:center">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-sec" onclick="closeModal('join-modal')">취소</button>
+      <button class="btn-primary" style="flex:1" onclick="joinRoom()">참여하기</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, onSnapshot, addDoc, query, orderBy, limit, serverTimestamp, arrayUnion } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+// ── FIREBASE CONFIG (이미지에서 읽은 설정값) ──
+const firebaseConfig = {
+  apiKey: "AIzaSyB5lVRnKZvLNkrpXi64DH44zgoWIq6n-bA",
+  authDomain: "ar-diet-1997e.firebaseapp.com",
+  projectId: "ar-diet-1997e",
+  storageBucket: "ar-diet-1997e.firebasestorage.app",
+  messagingSenderId: "985333980144",
+  appId: "1:985333980144:web:a562ee024736ef60df9b35"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// ── LOCAL STATE ──
+const LS_KEY = 'diet_session_v1';
+let session = null;   // { roomCode, memberId, name, start, target }
+let myData = null;    // live member doc
+let roomMembers = []; // live all members
+let chartInstance = null;
+let feedUnsub = null;
+let membersUnsub = null;
+
+function todayStr() { return new Date().toISOString().slice(0,10); }
+function saveSession(s) { localStorage.setItem(LS_KEY, JSON.stringify(s)); session = s; }
+function loadSession() { try { return JSON.parse(localStorage.getItem(LS_KEY)||'null'); } catch { return null; } }
+
+// ── ROOM CODE GEN ──
+function genCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from({length:6}, () => chars[Math.floor(Math.random()*chars.length)]).join('');
+}
+
+// ── BOOT ──
+window.addEventListener('load', async () => {
+  document.getElementById('splash-msg').textContent = 'Firebase 연결 중...';
+  session = loadSession();
+  setTimeout(async () => {
+    if (session) {
+      document.getElementById('conn-status').textContent = '연결됨 ✓';
+      await bootApp();
+    } else {
+      hideSplash();
+      document.getElementById('setup-screen').style.display = 'flex';
+    }
+  }, 900);
+});
+
+function hideSplash() {
+  const s = document.getElementById('splash');
+  s.style.opacity = '0';
+  setTimeout(() => s.style.display = 'none', 400);
+}
+
+async function bootApp() {
+  // subscribe members
+  const membersRef = collection(db, 'rooms', session.roomCode, 'members');
+  if (membersUnsub) membersUnsub();
+  membersUnsub = onSnapshot(membersRef, snap => {
+    roomMembers = snap.docs.map(d => ({id: d.id, ...d.data()}));
+    myData = roomMembers.find(m => m.id === session.memberId) || null;
+    renderAll();
+  });
+
+  // subscribe feed
+  subscribeFeeed();
+
+  hideSplash();
+  document.getElementById('app').style.display = 'flex';
+}
+
+function subscribeFeeed() {
+  if (feedUnsub) feedUnsub();
+  const feedRef = query(
+    collection(db, 'rooms', session.roomCode, 'feed'),
+    orderBy('ts', 'desc'), limit(50)
+  );
+  feedUnsub = onSnapshot(feedRef, snap => {
+    renderFeed(snap.docs.map(d => ({id: d.id, ...d.data()})));
+  });
+}
+
+// ── CREATE ROOM ──
+window.createRoom = async function() {
+  const name = document.getElementById('setup-name').value.trim();
+  const start = parseFloat(document.getElementById('setup-start').value);
+  const target = parseFloat(document.getElementById('setup-target').value);
+  if (!name || isNaN(start) || isNaN(target)) { alert('모든 항목을 입력해주세요'); return; }
+  if (target >= start) { alert('목표 체중은 현재 체중보다 낮아야 해요'); return; }
+
+  const roomCode = genCode();
+  const memberId = 'u_' + Date.now();
+  const today = todayStr();
+
+  // create room doc
+  await setDoc(doc(db, 'rooms', roomCode), {
+    createdAt: serverTimestamp(), createdBy: memberId, memberCount: 1
+  });
+
+  // create member doc
+  const memberData = {
+    name, start, target, isHost: true,
+    weights: { [today]: start },
+    certs: {},
+    createdAt: serverTimestamp()
+  };
+  await setDoc(doc(db, 'rooms', roomCode, 'members', memberId), memberData);
+
+  // feed event
+  await addDoc(collection(db, 'rooms', roomCode, 'feed'), {
+    type: 'join', name, ts: serverTimestamp(),
+    text: `${name}님이 방을 만들었어요 🏠`
+  });
+
+  saveSession({ roomCode, memberId, name, start, target });
+  await bootApp();
+};
+
+// ── JOIN ROOM ──
+window.showJoinModal = function() { document.getElementById('join-modal').classList.add('show'); };
+
+window.joinRoom = async function() {
+  const name = document.getElementById('setup-name').value.trim();
+  const start = parseFloat(document.getElementById('setup-start').value);
+  const target = parseFloat(document.getElementById('setup-target').value);
+  const code = document.getElementById('join-code').value.trim().toUpperCase();
+  if (!name || isNaN(start) || isNaN(target)) { alert('닉네임/체중 먼저 입력하고 참여하세요'); return; }
+  if (code.length !== 6) { alert('6자리 코드를 입력해주세요'); return; }
+
+  // check room exists
+  const roomSnap = await getDoc(doc(db, 'rooms', code));
+  if (!roomSnap.exists()) { alert('존재하지 않는 방 코드예요'); return; }
+
+  const memberId = 'u_' + Date.now();
+  const today = todayStr();
+  await setDoc(doc(db, 'rooms', code, 'members', memberId), {
+    name, start, target, isHost: false,
+    weights: { [today]: start },
+    certs: {},
+    createdAt: serverTimestamp()
+  });
+
+  await addDoc(collection(db, 'rooms', code, 'feed'), {
+    type: 'join', name, ts: serverTimestamp(),
+    text: `${name}님이 참여했어요 🎉`
+  });
+
+  closeModal('join-modal');
+  saveSession({ roomCode: code, memberId, name, start, target });
+  await bootApp();
+};
+
+// ── LOG WEIGHT ──
+window.logWeight = async function() {
+  const val = parseFloat(document.getElementById('weight-input').value);
+  if (isNaN(val) || val < 20 || val > 300) { alert('올바른 체중을 입력해주세요'); return; }
+  const today = todayStr();
+  const prev = myData ? (Object.values(myData.weights||{}).slice(-1)[0] || session.start) : session.start;
+  const diff = val - prev;
+  const diffStr = diff < 0 ? `▼${Math.abs(diff).toFixed(1)}kg` : diff > 0 ? `▲${diff.toFixed(1)}kg` : '변화없음';
+
+  await updateDoc(doc(db, 'rooms', session.roomCode, 'members', session.memberId), {
+    [`weights.${today}`]: val
+  });
+
+  await addDoc(collection(db, 'rooms', session.roomCode, 'feed'), {
+    type: 'weight', name: session.name, ts: serverTimestamp(),
+    text: `체중 기록: ${val.toFixed(1)}kg (${diffStr})`
+  });
+
+  document.getElementById('weight-input').value = '';
+};
+
+// ── TOGGLE CERT ──
+window.toggleCert = async function(type) {
+  const today = todayStr();
+  const current = (myData?.certs||{})[today]?.[type] || false;
+  await updateDoc(doc(db, 'rooms', session.roomCode, 'members', session.memberId), {
+    [`certs.${today}.${type}`]: !current
+  });
+
+  if (!current) {
+    const labels = { exercise:'운동 인증 완료 🏋️', diet:'식단 인증 완료 🥗', calorie:'고열량 자진신고 🍕', water:'물 2L 완료 💧' };
+    await addDoc(collection(db, 'rooms', session.roomCode, 'feed'), {
+      type: 'cert', name: session.name, certType: type, ts: serverTimestamp(),
+      text: labels[type] || '인증 완료'
+    });
+  }
+};
+
+// ── RENDER ALL ──
+function renderAll() {
+  if (!myData) return;
+  renderToday();
+  renderRanking();
+  renderProfile();
+}
+
+function renderToday() {
+  const me = myData; if (!me) return;
+  const today = todayStr();
+  const now = new Date();
+  const days = ['일','월','화','수','목','금','토'];
+  document.getElementById('today-date').textContent =
+    `${now.getMonth()+1}/${now.getDate()}(${days[now.getDay()]}) 실시간 동기화 중`;
+  const h = now.getHours();
+  const g = h<12 ? '좋은 아침이에요' : h<18 ? '오늘도 파이팅' : '수고했어요';
+  document.getElementById('today-greeting').textContent = `${g}, ${me.name}님 👋`;
+  document.getElementById('hero-avatar').textContent = me.name[0];
+
+  const weights = me.weights || {};
+  const latestDay = Object.keys(weights).sort().pop();
+  const latest = latestDay ? weights[latestDay] : me.start;
+  document.getElementById('hero-name').textContent = me.name;
+  document.getElementById('hero-weight').innerHTML = `${latest.toFixed(1)} <span>kg</span>`;
+  const diff = latest - me.start;
+  const diffEl = document.getElementById('hero-diff');
+  if (diff < 0) diffEl.innerHTML = `<span style="color:var(--success)">▼ ${Math.abs(diff).toFixed(1)}kg 감량</span> · 목표까지 ${Math.max(0,latest-me.target).toFixed(1)}kg`;
+  else if (diff > 0) diffEl.innerHTML = `<span style="color:var(--danger)">▲ ${diff.toFixed(1)}kg 증량</span>`;
+  else diffEl.textContent = '시작 체중 유지 중';
+
+  const streak = calcStreak(weights);
+  const lost = Math.max(0, me.start - latest).toFixed(1);
+  const { consecutive } = calcWarnings(me.certs || {});
+  document.getElementById('stat-streak').textContent = streak;
+  document.getElementById('stat-lost').textContent = lost;
+  document.getElementById('stat-warn').textContent = consecutive;
+  document.getElementById('warn-banner').classList.toggle('show', consecutive===1||consecutive===2);
+  document.getElementById('danger-banner').classList.toggle('show', consecutive>=3);
+
+  const todayCerts = (me.certs||{})[today] || {};
+  ['exercise','diet','calorie','water'].forEach(k => {
+    const card = document.getElementById('cert-'+k);
+    const statusEl = document.getElementById('cs-'+k);
+    if (todayCerts[k]) { card.classList.add('done'); statusEl.textContent = k==='calorie' ? '신고 완료' : '완료!'; }
+    else { card.classList.remove('done'); statusEl.textContent = k==='calorie' ? '해당없음' : '미완료'; }
+  });
+
+  renderChart(weights, me.start, me.target);
+}
+
+function renderChart(weights, start, target) {
+  const sorted = Object.keys(weights).sort().slice(-14);
+  if (!sorted.length) return;
+  if (chartInstance) chartInstance.destroy();
+  chartInstance = new Chart(document.getElementById('weightChart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels: sorted.map(d => d.slice(5)),
+      datasets: [
+        { label:'체중', data: sorted.map(d=>weights[d]), borderColor:'#e8ff47', backgroundColor:'rgba(232,255,71,0.08)', borderWidth:2, pointBackgroundColor:'#e8ff47', pointRadius:4, tension:0.3, fill:true },
+        { label:'목표', data: new Array(sorted.length).fill(target), borderColor:'#39d98a', borderWidth:1, borderDash:[4,4], pointRadius:0 }
+      ]
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales: { x:{ticks:{color:'#666',font:{size:10}},grid:{color:'#1e1e1e'}}, y:{ticks:{color:'#666',font:{size:10}},grid:{color:'#1e1e1e'}} } }
+  });
+}
+
+function renderFeed(items) {
+  const list = document.getElementById('feed-list');
+  if (!items.length) { list.innerHTML = '<div style="text-align:center;padding:40px 0;color:var(--muted);font-size:13px">아직 활동이 없어요</div>'; return; }
+
+  const typeColors = { exercise:'fb-exercise', diet:'fb-diet', calorie:'fb-calorie', water:'fb-water', weight:'fb-weight' };
+  list.innerHTML = items.map(item => {
+    const ts = item.ts?.toDate ? item.ts.toDate() : new Date();
+    const timeStr = ts.toLocaleString('ko-KR', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'});
+    const badgeClass = typeColors[item.certType || item.type] || 'fb-weight';
+    return `
+    <div class="feed-card">
+      <div class="feed-avatar">${(item.name||'?')[0]}</div>
+      <div class="feed-body">
+        <div class="feed-name">${item.name||'알 수 없음'}</div>
+        <div class="feed-text">${item.text||''}</div>
+        <div class="feed-time">${timeStr}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderRanking() {
+  const members = [...roomMembers];
+  members.forEach(m => {
+    const w = m.weights || {};
+    const latestDay = Object.keys(w).sort().pop();
+    m.currentWeight = latestDay ? w[latestDay] : m.start;
+    m.lost = Math.max(0, m.start - m.currentWeight);
+    m.streak = calcStreak(w);
+    m.consecutive = calcWarnings(m.certs||{}).consecutive;
+    m.status = getStatus(m.consecutive);
+  });
+  members.sort((a,b) => b.lost - a.lost);
+  const emojis = ['🥇','🥈','🥉','4','5','6','7','8','9','10'];
+  const numCls = ['gold','silver','bronze'];
+  document.getElementById('rank-list').innerHTML = members.map((m,i) => `
+    <div class="rank-card" style="${m.id===session.memberId?'border-color:var(--accent)':''}">
+      <div class="rank-num ${numCls[i]||''}">${emojis[i]||i+1}</div>
+      <div class="rank-avatar">${m.name[0]}</div>
+      <div class="rank-info">
+        <div class="rank-name">${m.name}${m.id===session.memberId?' <span style="font-size:10px;color:var(--accent)">(나)</span>':''}${m.isHost?' 👑':''}</div>
+        <div class="rank-sub"><span class="pill ${m.status.pill}">${m.status.label}</span>&nbsp;🔥${m.streak}일</div>
+      </div>
+      <div class="rank-right">
+        <div class="rank-kg">-${m.lost.toFixed(1)}</div>
+        <div class="rank-streak">${m.currentWeight.toFixed(1)}kg</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderProfile() {
+  const me = myData; if (!me) return;
+  document.getElementById('profile-avatar').textContent = me.name[0];
+  document.getElementById('profile-name-big').textContent = me.name;
+  document.getElementById('profile-room-code').textContent = session.roomCode;
+  document.getElementById('profile-start').textContent = me.start.toFixed(1);
+  document.getElementById('profile-target').textContent = me.target.toFixed(1);
+
+  const weights = me.weights || {};
+  const latestDay = Object.keys(weights).sort().pop();
+  const cur = latestDay ? weights[latestDay] : me.start;
+  const pct = me.start > me.target ? Math.min(100, Math.max(0, (me.start-cur)/(me.start-me.target)*100)) : 0;
+  document.getElementById('profile-progress').style.width = pct.toFixed(0)+'%';
+  document.getElementById('profile-progress-text').textContent = `${Math.max(0,cur-me.target).toFixed(1)}kg 남음`;
+  document.getElementById('profile-pct').textContent = pct.toFixed(0)+'%';
+  document.getElementById('profile-sub-big').textContent = pct>=100 ? '🎉 목표 달성!' : `목표까지 ${(cur-me.target).toFixed(1)}kg 💪`;
+}
+
+// ── HELPERS ──
+function calcStreak(weights) {
+  const days = Object.keys(weights).sort().reverse();
+  if (!days.length) return 0;
+  let streak = 0;
+  const now = new Date(); now.setHours(0,0,0,0);
+  for (const d of days) {
+    const dd = new Date(d); dd.setHours(0,0,0,0);
+    if (Math.round((now-dd)/86400000) === streak) streak++;
+    else break;
+  }
+  return streak;
+}
+
+function calcWarnings(certs) {
+  const today = todayStr();
+  let consecutive = 0;
+  for (const d of Object.keys(certs).sort().reverse()) {
+    if (d >= today) continue;
+    const c = certs[d];
+    if (!c.exercise && !c.diet) consecutive++;
+    else break;
+  }
+  return { consecutive };
+}
+
+function getStatus(c) {
+  if (c >= 3) return { label:'탈주자', pill:'pill-danger' };
+  if (c >= 2) return { label:'소환대기', pill:'pill-warn' };
+  if (c >= 1) return { label:'경고', pill:'pill-warn' };
+  return { label:'정상', pill:'pill-green' };
+}
+
+// ── ACTIONS ──
+window.switchTab = function(tab, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(tab+'-screen').classList.add('active');
+  btn.classList.add('active');
+};
+
+window.closeModal = function(id) { document.getElementById(id).classList.remove('show'); };
+
+window.copyInviteCode = function() {
+  const code = session?.roomCode || '';
+  navigator.clipboard.writeText(code).then(() => alert(`코드 "${code}" 복사됐어요!\n친구들에게 공유하세요 🔥`));
+};
+
+window.updateTarget = async function() {
+  const val = parseFloat(document.getElementById('edit-target').value);
+  if (isNaN(val)) { alert('올바른 값을 입력해주세요'); return; }
+  await updateDoc(doc(db,'rooms',session.roomCode,'members',session.memberId), { target: val });
+  alert('목표가 업데이트됐어요! 💪');
+};
+
+window.leaveRoom = function() {
+  if (!confirm('방에서 나가고 데이터를 초기화할까요?')) return;
+  if (membersUnsub) membersUnsub();
+  if (feedUnsub) feedUnsub();
+  localStorage.removeItem(LS_KEY);
+  location.reload();
+};
+
+</script>
+</body>
+</html>
